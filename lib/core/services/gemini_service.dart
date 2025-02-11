@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:englifyar/core/secret/secret.dart';
+import 'package:englifyar/core/rahasia/rahasia.dart';
 import 'package:http/http.dart' as http;
 
 class GeminiService {
