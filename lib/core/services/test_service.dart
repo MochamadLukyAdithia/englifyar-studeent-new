@@ -1,5 +1,9 @@
 import 'package:englifyar/core/services/gemini_service.dart';
+import 'package:englifyar/core/services/openai_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'dart:async';
 
 class TestService extends StatefulWidget {
   const TestService({super.key});
@@ -10,22 +14,66 @@ class TestService extends StatefulWidget {
 
 class _TestServiceState extends State<TestService> {
   final TextEditingController messageController = TextEditingController();
-  final GeminiService geminiService = GeminiService();
+  final OpenaiService geminiService = OpenaiService();
+  final FlutterTts flutterTts = FlutterTts();
+  final stt.SpeechToText speechToText = stt.SpeechToText();
+
   Future<String>? responseFuture;
   String suggestion = '';
+  bool isListening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initSpeechToText();
+  }
+
+  void _initSpeechToText() async {
+    bool available = await speechToText.initialize();
+    if (!available) {
+      debugPrint("Speech recognition not available");
+    }
+  }
 
   void sendMessage() {
     final message = messageController.text.trim();
     if (message.isNotEmpty) {
       setState(() {
-        responseFuture = geminiService.userPrompt(message).then((response) {
+        responseFuture = geminiService.gptPrompt(message).then((response) {
           final parts = response.split("\n\nSuggestion:");
+          String reply = parts[0].trim();
           suggestion = parts.length > 1 ? parts[1].trim() : '';
-          return parts[0].trim();
+          _speak(reply);
+
+          Future.delayed(const Duration(seconds: 3), () {
+            if (suggestion.isNotEmpty) {
+              _speak(suggestion);
+              setState(() {});
+            }
+          });
+          return reply;
         });
         messageController.clear();
       });
     }
+  }
+
+  void startListening() async {
+    if (!isListening) {
+      setState(() => isListening = true);
+      await speechToText.listen(onResult: (result) {
+        if (result.recognizedWords.isNotEmpty) {
+          messageController.text = result.recognizedWords;
+        }
+      });
+    } else {
+      setState(() => isListening = false);
+      await speechToText.stop();
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    await flutterTts.speak(text);
   }
 
   void refreshPage() {
@@ -39,7 +87,7 @@ class _TestServiceState extends State<TestService> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.blue[50], // Warna latar belakang yang lebih cerah
+      backgroundColor: Colors.blue[50],
       appBar: AppBar(
         title: const Text("AI Chat",
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
@@ -129,11 +177,15 @@ class _TestServiceState extends State<TestService> {
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       child: Row(
         children: [
+          IconButton(
+            icon: Icon(isListening ? Icons.mic : Icons.mic_none),
+            onPressed: startListening,
+          ),
           Expanded(
             child: TextField(
               controller: messageController,
               decoration: InputDecoration(
-                hintText: "Ketik pesan...",
+                hintText: "Ketik atau ucapkan pesan...",
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
@@ -158,6 +210,7 @@ class _TestServiceState extends State<TestService> {
   @override
   void dispose() {
     messageController.dispose();
+    speechToText.stop();
     super.dispose();
   }
 }

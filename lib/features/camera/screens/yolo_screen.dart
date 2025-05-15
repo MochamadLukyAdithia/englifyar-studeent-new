@@ -1,175 +1,205 @@
 // import 'package:camera/camera.dart';
 // import 'package:flutter/material.dart';
-// import 'package:tflite/tflite.dart'; // Make sure to use the correct package
+// import 'package:tflite_flutter/tflite_flutter.dart';
+// import 'package:flutter/services.dart';
+// import 'dart:typed_data';
 
-// // Menggunakan daftar cameras global yang diinisialisasi di main.dart
-// import 'package:englifyar/main.dart';
-
-// class ArScreen extends StatefulWidget {
-//   const ArScreen({super.key});
+// class YoloScreen extends StatefulWidget {
+//   const YoloScreen({super.key});
 
 //   @override
-//   State<ArScreen> createState() => _ArScreenState();
+//   State<YoloScreen> createState() => _YoloScreenState();
 // }
 
-// class _ArScreenState extends State<ArScreen> with WidgetsBindingObserver {
+// class _YoloScreenState extends State<YoloScreen> {
+//   bool isCameraInitialized = false;
+//   bool isWorking = false;
 //   CameraController? cameraController;
-//   CameraImage? cameraImage;
-//   bool isProcessing = false;
-//   String result = '';
+//   Interpreter? interpreter;
+//   List<String> labels = [];
+//   String result = "Model is loading...";
 
 //   @override
 //   void initState() {
 //     super.initState();
-//     WidgetsBinding.instance.addObserver(this);
-//     _initializeCamera();
-//     _loadModel();
+//     loadModel().then((_) {
+//       print("Model and labels loaded successfully");
+//     });
 //   }
 
 //   @override
 //   void dispose() {
-//     WidgetsBinding.instance.removeObserver(this);
-//     _cleanupResources();
+//     interpreter?.close();
+//     cameraController?.dispose();
 //     super.dispose();
 //   }
 
-//   Future<void> _cleanupResources() async {
+//   Future<void> initCamera() async {
 //     try {
-//       _stopCamera();
-//       await Tflite.close(); // Ensure the correct cleanup
-//     } catch (e) {
-//       debugPrint("Error during cleanup: $e");
-//     }
-//   }
-
-//   @override
-//   void didChangeAppLifecycleState(AppLifecycleState state) {
-//     if (state == AppLifecycleState.paused ||
-//         state == AppLifecycleState.inactive) {
-//       _stopCamera();
-//     } else if (state == AppLifecycleState.resumed) {
-//       _initializeCamera();
-//     }
-//   }
-
-//   Future<void> _initializeCamera() async {
-//     if (cameras.isEmpty) {
-//       debugPrint("No cameras available.");
-//       return;
-//     }
-
-//     try {
-//       await _stopCamera();
+//       final cameras = await availableCameras();
+//       if (cameras.isEmpty) {
+//         print("No cameras available");
+//         return;
+//       }
 
 //       cameraController = CameraController(
 //         cameras[0],
-//         ResolutionPreset.medium, // Use medium for better performance
-//         enableAudio: false,
+//         ResolutionPreset.medium,
 //       );
 
 //       await cameraController!.initialize();
 //       if (!mounted) return;
 
-//       setState(() {});
+//       setState(() {
+//         isCameraInitialized = true;
+//         print("Camera initialized successfully");
+//       });
 
 //       cameraController!.startImageStream((image) {
-//         if (!isProcessing) {
-//           isProcessing = true;
-//           cameraImage = image;
-//           _runModelOnFrame();
+//         if (!isWorking) {
+//           print("Processing image...");
+//           isWorking = true;
+//           runModelOnFrame(image);
 //         }
 //       });
 //     } catch (e) {
-//       debugPrint("Error initializing camera: $e");
+//       print("Error initializing camera: $e");
 //     }
 //   }
 
-//   Future<void> _loadModel() async {
+//   Future<void> loadModel() async {
 //     try {
-//       String? res = await Tflite.loadModel(
-//         model: 'assets/models/mobilenet_v1_1.0_224.tflite',
-//         labels: 'assets/models/mobilenet_v1_1.0_224.txt',
-//       );
-//       debugPrint("Model loaded successfully: $res");
+//       interpreter = await Interpreter.fromAsset(
+//           'assets/models/mobilenet_v1_1.0_224.tflite');
+//       labels = await loadLabels();
+//       setState(() {
+//         result = "Model loaded successfully!";
+//       });
 //     } catch (e) {
-//       debugPrint("Error loading model: $e");
+//       print("Error loading model: $e");
+//       setState(() {
+//         result = "Failed to load model.";
+//       });
 //     }
 //   }
 
-//   Future<void> _runModelOnFrame() async {
-//     if (cameraImage == null) {
-//       isProcessing = false;
+//   Future<List<String>> loadLabels() async {
+//     final labelsData =
+//         await rootBundle.loadString('assets/models/mobilenet_v1_1.0_224.txt');
+//     return labelsData.split('\n');
+//   }
+
+//   void runModelOnFrame(CameraImage cameraImage) async {
+//     if (interpreter == null || labels.isEmpty) {
+//       print("Interpreter or labels not loaded yet");
+//       isWorking = false;
 //       return;
 //     }
 
 //     try {
-//       final recognitions = await Tflite.runModelOnFrame(
-//         bytesList: cameraImage!.planes.map((plane) => plane.bytes).toList(),
-//         imageHeight: cameraImage!.height,
-//         imageWidth: cameraImage!.width,
-//         imageMean: 127.5,
-//         imageStd: 127.5,
-//         numResults: 1,
-//         threshold: 0.1,
-//         rotation: 90,
-//       );
+//       if (!isCameraInitialized ||
+//           cameraController == null ||
+//           !cameraController!.value.isInitialized) {
+//         print("Camera is not initialized");
+//         isWorking = false;
+//         return;
+//       }
 
-//       if (!mounted) return;
+//       interpreter!.allocateTensors(); // Pastikan tensor dialokasikan
 
-//       setState(() {
-//         result = recognitions?.map((res) {
-//               return "${res["label"]} ${(res["confidence"] as double).toStringAsFixed(2)}";
-//             }).join("\n") ??
-//             "No results";
-//       });
+//       Uint8List input = preprocessImage(cameraImage);
+//       List<List<double>> output =
+//           List.generate(1, (index) => List.filled(1001, 0.0));
+
+//       interpreter!.run(input, output);
+
+//       if (mounted) {
+//         setState(() {
+//           result = output[0]
+//               .asMap()
+//               .entries
+//               .where((entry) => entry.value > 0.1)
+//               .map((entry) =>
+//                   "${labels[entry.key]}: ${(entry.value * 100).toStringAsFixed(2)}%")
+//               .join("\n");
+//         });
+//       }
 //     } catch (e) {
-//       debugPrint("Error running model on frame: $e");
+//       print("Error running model: $e");
 //     } finally {
-//       isProcessing = false;
+//       isWorking = false;
 //     }
 //   }
 
-//   Future<void> _stopCamera() async {
-//     if (cameraController != null && cameraController!.value.isInitialized) {
-//       await cameraController!.stopImageStream();
-//       await cameraController!.dispose();
-//       cameraController = null;
-//       debugPrint("Camera stopped and disposed.");
-//     }
+//   Uint8List preprocessImage(CameraImage image) {
+//     return image.planes[0].bytes;
 //   }
 
 //   @override
 //   Widget build(BuildContext context) {
 //     return Scaffold(
-//       body: cameraController == null || !cameraController!.value.isInitialized
-//           ? const Center(child: CircularProgressIndicator())
-//           : Stack(
-//               children: [
-//                 Positioned.fill(
-//                   child: CameraPreview(cameraController!),
-//                 ),
-//                 Positioned(
-//                   bottom: 20,
-//                   left: 20,
-//                   right: 20,
-//                   child: Container(
-//                     padding: const EdgeInsets.all(16),
-//                     decoration: BoxDecoration(
-//                       color: Colors.black.withOpacity(0.6),
-//                       borderRadius: BorderRadius.circular(10),
-//                     ),
-//                     child: Text(
-//                       result.isEmpty ? "Menunggu hasil..." : result,
-//                       style: const TextStyle(
-//                         color: Colors.white,
-//                         fontSize: 18,
+//       appBar: AppBar(
+//         title: Text('Camera App'),
+//         backgroundColor: Colors.amber,
+//       ),
+//       body: SingleChildScrollView(
+//         child: Center(
+//           child: Column(
+//             mainAxisAlignment: MainAxisAlignment.center,
+//             children: [
+//               isCameraInitialized
+//                   ? Stack(
+//                       children: [
+//                         AspectRatio(
+//                           aspectRatio: cameraController!.value.aspectRatio,
+//                           child: CameraPreview(cameraController!),
+//                         ),
+//                         Positioned(
+//                           bottom: 20,
+//                           left: 20,
+//                           child: Container(
+//                             padding: EdgeInsets.all(10),
+//                             color: Colors.black54,
+//                             child: Text(
+//                               result,
+//                               style:
+//                                   TextStyle(color: Colors.white, fontSize: 16),
+//                             ),
+//                           ),
+//                         )
+//                       ],
+//                     )
+//                   : Container(
+//                       width: 300,
+//                       height: 400,
+//                       color: Colors.black12,
+//                       child: Center(
+//                         child: Text(
+//                           'Klik tombol untuk mengaktifkan kamera',
+//                           textAlign: TextAlign.center,
+//                           style: TextStyle(color: Colors.black54),
+//                         ),
 //                       ),
-//                       textAlign: TextAlign.center,
 //                     ),
+//               SizedBox(height: 20),
+//               ElevatedButton(
+//                 onPressed: initCamera,
+//                 style: ElevatedButton.styleFrom(
+//                   backgroundColor: Colors.amber,
+//                   padding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+//                   shape: RoundedRectangleBorder(
+//                     borderRadius: BorderRadius.circular(10),
 //                   ),
 //                 ),
-//               ],
-//             ),
+//                 child: Text(
+//                   'Buka Kamera',
+//                   style: TextStyle(fontSize: 18, color: Colors.white),
+//                 ),
+//               ),
+//             ],
+//           ),
+//         ),
+//       ),
 //     );
 //   }
 // }

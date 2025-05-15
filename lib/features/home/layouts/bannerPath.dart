@@ -1,6 +1,8 @@
 // import 'package:duo_clone/utils/constans.dart';
+import 'package:englifyar/core/services/test_models.dart';
 import 'package:englifyar/core/services/test_service.dart';
 import 'package:englifyar/core/theme/pallete.dart';
+import 'package:englifyar/features/home/screens/ai_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 // import 'package:duo_clone/screens/home/pages/ai_conversation_screen.dart';
@@ -20,7 +22,7 @@ class bannerPath extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            top: 30,
+            top: 25,
             left: 20,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +36,7 @@ class bannerPath extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  height: 30,
+                  height: 20,
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -47,7 +49,7 @@ class bannerPath extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) {
-                          return TestService();
+                          return AiScreen();
                         },
                       ),
                     );
@@ -68,7 +70,7 @@ class bannerPath extends StatelessWidget {
           Positioned(
             top: 30,
             right: 4,
-            child: Container(
+            child: SizedBox(
               height: 150,
               width: 150,
               child: Image.asset(

@@ -42,7 +42,8 @@ class _MisiScreenState extends State<MisiScreen> {
   }
 
   Widget buildMissionCard(
-      double screenWidth, double screenHeight, String buttonText) {
+      double screenWidth, double screenHeight, String buttonText,
+      {String? image = "class.png"}) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -71,7 +72,7 @@ class _MisiScreenState extends State<MisiScreen> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Image.asset(
-                  "assets/images/class.png",
+                  "assets/images/${image}",
                   width: double.infinity,
                   height: screenHeight / 4,
                   fit: BoxFit.cover,
@@ -121,7 +122,7 @@ class _MisiScreenState extends State<MisiScreen> {
                 elevation: 8,
               ),
               child: Text(
-                "🚀 ${buttonText}",
+                "🚀 $buttonText",
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,

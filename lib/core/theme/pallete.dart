@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class AppPallete {
+abstract class AppPallete {
   static const Color primaryColor = Color.fromARGB(255, 244, 244, 254);
   static const Color secondaryColor = Color.fromARGB(255, 50, 53, 122);
   static const Color scoreOne = Color.fromARGB(255, 255, 193, 204);

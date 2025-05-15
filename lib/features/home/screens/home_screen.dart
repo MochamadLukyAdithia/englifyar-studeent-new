@@ -1,6 +1,5 @@
 import 'package:englifyar/features/home/layouts/bannerPath.dart';
 import 'package:englifyar/features/home/layouts/headerPath.dart';
-import 'package:englifyar/features/home/layouts/kelasPath.dart';
 import 'package:englifyar/features/home/layouts/scorePath.dart';
 import 'package:englifyar/features/home/layouts/searchPath.dart';
 import 'package:flutter/material.dart';

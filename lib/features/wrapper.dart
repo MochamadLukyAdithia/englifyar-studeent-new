@@ -1,16 +1,13 @@
 import 'package:curved_navigation_bar/curved_navigation_bar.dart';
+import 'package:englifyar/core/services/test_service.dart';
 import 'package:englifyar/core/theme/pallete.dart';
 import 'package:englifyar/core/utils/icon.dart';
 import 'package:englifyar/features/home/screens/home_screen.dart';
 import 'package:englifyar/features/kelas/screens/misi_screen.dart';
+import 'package:englifyar/features/profile/screens/profile_screen.dart';
 import 'package:englifyar/features/quiz/screens/quiz_screen.dart';
-
 import 'package:flutter/material.dart';
-import 'package:iconify_flutter_plus/iconify_flutter_plus.dart';
-
 import 'package:flutter_svg/flutter_svg.dart';
-
-// import 'package:iconify_design/iconify_design.dart';
 
 class Wrapper extends StatefulWidget {
   const Wrapper({super.key});
@@ -55,21 +52,11 @@ class _WrapperState extends State<Wrapper> {
     super.initState();
 
     pages = [
-      // const Center(child: Icon(Zondicons),)
-
       HomeScreen(),
       MisiScreen(),
-      const Center(
-        child: Iconify(
-          Myicon.laptop,
-        ),
-      ),
+      TestService(),
       QuizScreen(),
-      const Center(
-        child: Iconify(
-          Myicon.profile,
-        ),
-      ),
+      ProfileScreen(),
     ];
   }
 

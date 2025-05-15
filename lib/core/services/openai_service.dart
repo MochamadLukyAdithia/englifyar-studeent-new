@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:englifyar/core/rahasia/rahasia.dart';
+import 'package:englifyar/core/secret/secret.dart';
 import 'package:http/http.dart' as http;
 
 class OpenaiService {
-  Future<String> gptPrompt() async {
+  Future<String> gptPrompt(String message) async {
     try {
       final res = await http.post(
         Uri.parse("https://api.openai.com/v1/chat/completions"),
@@ -19,7 +19,7 @@ class OpenaiService {
               {
                 "role": "user",
                 "content":
-                    "Hey, I need help creating a detailed plan for a project. Can you help me?"
+                    " "
               }
             ]
           },

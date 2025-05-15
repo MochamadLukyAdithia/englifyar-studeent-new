@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:englifyar/core/rahasia/rahasia.dart';
+import 'package:englifyar/core/secret/secret.dart';
 import 'package:http/http.dart' as http;
 
 class GeminiService {
@@ -13,27 +13,48 @@ class GeminiService {
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey");
 
     try {
+      final body = jsonEncode({
+        "system_instruction": {
+          "parts": {
+            "text":
+                "You are a teacher for 5th grade elementary school children who want to teach them how to speak and listen to English properly and correctly by communicating"
+          }
+        },
+        "contents": [
+          {
+            "parts": {"text": "Hello there"}
+          }
+        ]
+      });
+
+      // Log request body for debugging
+      print("Request body: $body");
+
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          "contents": [
-            {
-              "parts": [
-                {
-                  "text":
-                      "You are a virtual assistant for elementary students make conversation about stu. Answer briefly. Reply 'yes' if you understand."
-                }
-              ]
-            }
-          ]
-        }),
+        body: body,
       );
 
+      // Check for response status
+      if (response.statusCode != 200) {
+        print("Response Body: ${response.body}");
+        return "Request failed with status: ${response.statusCode}";
+      }
+
       final Map<String, dynamic> data = jsonDecode(response.body);
-      String? responseText =
-          data["candidates"]?[0]?["content"]?["parts"]?[0]?["text"];
-      return responseText?.trim() ?? "Unexpected response format.";
+
+      // Log the response data for debugging
+      print("Response data: $data");
+
+      // Safely access the first candidate (index 0)
+      if (data["candidates"]?.isNotEmpty ?? false) {
+        String? responseText =
+            data["candidates"]?[0]?["content"]?["parts"]?[0]?["text"];
+        return responseText?.trim() ?? "Unexpected response format.";
+      } else {
+        return "No candidates found in the response.";
+      }
     } catch (e) {
       return "Error occurred: $e";
     }

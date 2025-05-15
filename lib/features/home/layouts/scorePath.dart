@@ -30,11 +30,11 @@ class scorepath extends StatelessWidget {
           child: Center(
             child: Row(
               children: [
-                Container(
+                SizedBox(
                   height: 30,
-                  width: 20,
+                  width: 30,
                   child: Image.asset(
-                    "assets/images/fire.png",
+                    "assets/animation/fire.gif",
                     height: 20,
                     width: 20,
                   ),
@@ -44,10 +44,10 @@ class scorepath extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    "Kamu sudah menyelesaikan 3 misi, ayo sisa 2 misi lagi!",
+                    "Ayo kerjakan 2 misi lagi!",
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 10,
+                      fontSize: 12,
                     ),
                   ),
                 ),
@@ -93,8 +93,7 @@ class scorepath extends StatelessWidget {
           height: 10,
         ),
         scorePath(
-          text:
-              "Jangan ragu untuk bertanya pada guru jika ada yang kurang dipahami 😇",
+          text: "Jangan ragu untuk bertanya pada guru 😇",
           color: AppPallete.scoreTeacher,
           image: "assets/images/message.png",
         ),
@@ -115,7 +114,7 @@ class scorepath extends StatelessWidget {
           height: 10,
         ),
         scorePath(
-          text: "Ayo mulai berdiskusi dengan teman-temanmu 🙌",
+          text: "Ayo mulai berdiskusi dengan temanmu 🙌",
           color: AppPallete.scoreStudent,
           image: "assets/images/message.png",
         ),
@@ -152,10 +151,10 @@ class scorepath extends StatelessWidget {
           Expanded(
             // Diperbolehkan di sini
             child: Text(
-              "${text}",
+              text,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 10,
+                fontSize: 12,
                 color: Colors.black,
               ),
               textAlign: TextAlign.center,
